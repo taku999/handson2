@@ -1,0 +1,16 @@
+﻿Title,Work Item Type,State,Assigned To,Start Date,Due Date,Original Estimate,Remaining Work,Iteration Path,Area Path,Tags,Description
+VM-00 VM作業項目をAzure Boardsへインポート,Task,New,,2026-04-09,2026-04-09,3,3,az400handson\Sprint 1,az400handson,vm;planning;boards-import,ハンズオン工程 VM-00 を実施（1日3時間想定）
+VM-01 Azure Boards / Dashboards 整備,Task,New,,2026-04-10,2026-04-10,3,3,az400handson\Sprint 1,az400handson,vm;boards;dashboard,ハンズオン工程 VM-01 を実施（1日3時間想定）
+VM-02 GitHub ブランチ保護ポリシー設定,Task,New,,2026-04-13,2026-04-13,3,3,az400handson\Sprint 1,az400handson,vm;github;branch-policy,ハンズオン工程 VM-02 を実施（1日3時間想定）
+VM-03 ARM/BicepでVMとセルフホステッドランナー構築,Task,New,,2026-04-14,2026-04-14,3,3,az400handson\Sprint 1,az400handson,vm;iac;bicep;runner,ハンズオン工程 VM-03 を実施（1日3時間想定）
+VM-04 Azure Pipelines マルチステージ + 承認/ゲート,Task,New,,2026-04-15,2026-04-15,3,3,az400handson\Sprint 1,az400handson,vm;pipeline;approvals;gates,ハンズオン工程 VM-04 を実施（1日3時間想定）
+VM-05 Azure Artifacts フィード公開,Task,New,,2026-04-16,2026-04-16,3,3,az400handson\Sprint 1,az400handson,vm;artifacts;feed,ハンズオン工程 VM-05 を実施（1日3時間想定）
+"VM-06 デプロイ戦略実践（Blue/Green, Canary等）",Task,New,,2026-04-17,2026-04-17,3,3,az400handson\Sprint 1,az400handson,vm;deployment;strategy;feature-flag,ハンズオン工程 VM-06 を実施（1日3時間想定）
+VM-07 監視・分析実装（App Insights / KQL）,Task,New,,2026-04-20,2026-04-20,3,3,az400handson\Sprint 1,az400handson,vm;observability;appinsights;kql,ハンズオン工程 VM-07 を実施（1日3時間想定）
+CT-00 VM作業項目をGitHub Issuesへインポート,Task,New,,2026-04-21,2026-04-21,3,3,az400handson\Sprint 1,az400handson,ct;planning;issues-import,ハンズオン工程 CT-00 を実施（1日3時間想定）
+CT-01 TerraformでAKS/ACI/ACR + ACIランナー構築,Task,New,,2026-04-22,2026-04-22,3,3,az400handson\Sprint 1,az400handson,ct;iac;terraform;runner,ハンズオン工程 CT-01 を実施（1日3時間想定）
+CT-02 GitHub Actions（Reusable + Environments）構築,Task,New,,2026-04-23,2026-04-23,3,3,az400handson\Sprint 1,az400handson,ct;github-actions;environments,ハンズオン工程 CT-02 を実施（1日3時間想定）
+CT-03 kubectl/Helm/ACR Taskでコンテナ配備自動化,Task,New,,2026-04-24,2026-04-24,3,3,az400handson\Sprint 1,az400handson,ct;aks;helm;acr-task,ハンズオン工程 CT-03 を実施（1日3時間想定）
+CT-04 VM成果物をフィードから取得して再利用,Task,New,,2026-04-27,2026-04-27,3,3,az400handson\Sprint 1,az400handson,ct;artifact-consume;feed,ハンズオン工程 CT-04 を実施（1日3時間想定）
+CT-05 Azure Load Testing + Playwright 実施,Task,New,,2026-04-28,2026-04-28,3,3,az400handson\Sprint 1,az400handson,ct;testing;load;e2e,ハンズオン工程 CT-05 を実施（1日3時間想定）
+CT-06 コンテナ側の可観測性統合,Task,New,,2026-04-29,2026-04-29,3,3,az400handson\Sprint 1,az400handson,ct;observability;appinsights,ハンズオン工程 CT-06 を実施（1日3時間想定）
