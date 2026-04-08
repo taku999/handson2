@@ -1,0 +1,8 @@
+Title,Work Item Type,State,Assigned To,Iteration Path,Area Path,Tags,Description
+"VM-01 Azure Boards / Dashboards 整備",Task,New,,"az400handson\Iteration 1","az400handson","vm;boards;dashboard","Sprint Burndown と Velocity を含むダッシュボードを構成し、チーム可視化を実施する"
+"VM-02 GitHub ブランチ保護ポリシー設定",Task,New,,"az400handson\Iteration 1","az400handson","vm;github;branch-policy","main ブランチに required reviewers と status checks を設定し、PR テンプレートを追加する"
+"VM-03 ARM/Bicep で VM とセルフホステッドランナー構築",Task,New,,"az400handson\Iteration 1","az400handson","vm;iac;bicep;runner","VNet/NSG/VM を IaC で作成し Azure Pipelines self-hosted runner を登録する"
+"VM-04 Azure Pipelines マルチステージ + 承認/ゲート",Task,New,,"az400handson\Iteration 2","az400handson","vm;pipeline;approvals;gates","build/test/deploy の multi-stage YAML を作成し pre/post approvals と gates を設定する"
+"VM-05 Azure Artifacts フィード公開",Task,New,,"az400handson\Iteration 2","az400handson","vm;artifacts;feed","ビルド成果物を Azure Artifacts feed に publish し、upstream source を設定する"
+"VM-06 デプロイ戦略実践",Task,New,,"az400handson\Iteration 2","az400handson","vm;deployment;feature-flag","blue-green/canary/ring/rolling/gradual release と feature flag を検証する"
+"VM-07 監視・分析実装",Task,New,,"az400handson\Iteration 3","az400handson","vm;observability;appinsights;kql","Application Insights と Log Analytics を接続し、KQL で request/exception/dependency を確認する"

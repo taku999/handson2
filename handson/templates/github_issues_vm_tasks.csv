@@ -1,0 +1,8 @@
+title,body,labels,assignees,milestone
+"VM-01 Azure Boards / Dashboards 整備","VMパターン作業: Sprint Burndown と Velocity を含むダッシュボードを構成する。\n完了条件: 必要ウィジェットが表示される。","vm,boards,dashboard",,"az400handson-M1"
+"VM-02 GitHub ブランチ保護ポリシー設定","VMパターン作業: main ブランチに required reviewers と status checks を設定し、PR テンプレートを追加する。\n完了条件: 未レビューPRがマージ不可。","vm,github,branch-policy",,"az400handson-M1"
+"VM-03 ARM/Bicep で VM とセルフホステッドランナー構築","VMパターン作業: VNet/NSG/VM を IaC で構築し Azure Pipelines runner を VM 上に登録する。\n完了条件: Agent Pool が online。","vm,iac,bicep,runner",,"az400handson-M1"
+"VM-04 Azure Pipelines マルチステージ + 承認/ゲート","VMパターン作業: build/test/deploy の multi-stage YAML を作成し pre/post approvals と gates を設定する。\n完了条件: 承認後にステージ遷移。","vm,pipeline,approvals,gates",,"az400handson-M2"
+"VM-05 Azure Artifacts フィード公開","VMパターン作業: 成果物を Azure Artifacts feed に publish し upstream source を設定する。\n完了条件: 指定バージョンが feed に登録。","vm,artifacts,feed",,"az400handson-M2"
+"VM-06 デプロイ戦略実践","VMパターン作業: blue-green/canary/ring/rolling/gradual release と feature flag を検証する。\n完了条件: トラフィック制御と flag 切替が確認可能。","vm,deployment,feature-flag",,"az400handson-M2"
+"VM-07 監視・分析実装","VMパターン作業: Application Insights/Log Analytics/KQL で request/exception/dependency とメトリクスを可視化する。\n完了条件: クエリと可視化が確認可能。","vm,observability,appinsights,kql",,"az400handson-M3"
