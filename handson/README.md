@@ -22,9 +22,18 @@
 - Python 3.13 以上（`.venv` 導入済み）
 - Azure CLI（`az`）
 - Terraform（v1.6 以上推奨）
+  - winget install Hashicorp.Terraform
+  - インストール確認：terraform -v
 - kubectl
+  - winget install Kubernetes.kubectl
+  - バージョン確認：kubectl version --client
 - Helm
+  - winget install Helm.Helm
+  - バージョン確認：helm version
 - Docker
+  - winget install Docker.DockerDesktop
+  - 再起動後、Docker Desktop を起動
+  - 動作確認：docker version
 - Git
 
 ### 2.3 事前ログイン
@@ -35,6 +44,22 @@ az account set --subscription <SUBSCRIPTION_ID>
 ```
 
 必要に応じて Azure DevOps / GitHub CLI もログインしてください。
+
+### 2.4 Azure DevOps プロジェクト作成
+
+Azure DevOps 側の作業は、以下のプロジェクト名で作成して進めます。
+
+- プロジェクト名: `AZ400-handson2`
+
+作成手順:
+
+1. Azure DevOps 組織トップ画面で `New project` を選択する
+2. `Project name` に `AZ400-handson2` を入力する
+3. `Visibility` はチーム運用方針に合わせて `Private`（推奨）または `Public` を選択する
+4. `Version control` は `Git`、`Work item process` は `Agile` を選択する
+5. `Create` を押してプロジェクトを作成する
+6. 作成後、`Project settings` -> `Teams` / `Iterations` / `Areas` で必要な初期設定を行う
+7. `Iterations` / `Areas` でルートパス `AZ400-handson2` が存在することを確認する（CSV インポートで使用）
 
 ## 3. 入力データの確認
 
@@ -74,6 +99,16 @@ az account set --subscription <SUBSCRIPTION_ID>
 - 例: `Title,Work Item Type,State,Assigned To,Iteration Path,Area Path,Tags,Description`
 - Azure DevOps の Boards 画面から CSV をインポート
 
+インポート手順:
+
+1. Azure DevOps で対象プロジェクトを開き、`Boards` -> `Work Items` を開く
+2. 右上の `...`（More actions）から `Import Work Items` を選択する
+3. `handson/templates/azure_boards_vm_import.csv` を指定してアップロードする
+  - 本テンプレートは `Iteration Path=AZ400-handson2`、`Area Path=AZ400-handson2` を使用する。環境側の名称が異なる場合は、CSVの値を実在パスに置換してから取り込む
+4. フィールドマッピング画面で `Title`, `Work Item Type`, `State` などが正しく対応していることを確認する
+  - プレビュー確認後に `Save items` を選択し、作業項目の保存を確定する
+5. `Import` を実行し、結果画面でエラーがないことと VM-00 から VM-07 が作成されていることを確認する
+
 完了判定:
 
 - VM 用の作業項目が Azure Boards に一括登録される
@@ -88,6 +123,20 @@ az account set --subscription <SUBSCRIPTION_ID>
 
 - Azure Boards で Sprint Burndown、Velocity などのウィジェットを追加
 - ダッシュボードをチームで閲覧できるよう権限調整
+
+作業手順:
+
+1. `Boards` -> `Sprints` を開き、対象チームに対してバックログアイテムを Sprint に割り当てる
+2. `Overview` から `New Dashboard` を作成し、名前を `VM Delivery Dashboard` などに設定する
+3. `Edit` から `Sprint Burndown` と `Velocity` ウィジェットを追加し、対象 Team / Iteration を設定する
+4. `Boards` -> `Queries` で `Shared Queries` 配下に、ダッシュボード用のクエリを先に作成する
+  - クエリ定義例:
+    - `VM Tasks`: `Work Item Type=Task` かつ `Area Path Under AZ400-handson2`
+    - `VM Open Tasks`: `Work Item Type=Task` かつ `State <> Closed` かつ `Area Path Under AZ400-handson2`
+5. 作成したクエリを利用して、`Query Tile` や `Work Item Chart` を追加し、`State` 別の進捗が見えるようにする
+  - `Work Item Chart` 設定例: `Shared Queries/VM Tasks` を対象に、`Chart type=Stacked bar`、`Y-axis=State`、`Aggregation=Count` を設定する
+  - `Query Tile` 設定例: `Shared Queries/VM Open Tasks` を対象に、タイルに件数を表示する
+6. `Dashboard settings` -> `Permissions` でチームメンバーに `View`（必要なら `Edit`）権限を付与する
 
 完了判定:
 

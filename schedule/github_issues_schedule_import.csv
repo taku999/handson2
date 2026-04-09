@@ -1,0 +1,91 @@
+﻿title,body,labels,assignees,milestone
+VM-00 VM作業項目をAzure Boardsへインポート,"ハンズオン工程 VM-00 を実施（1日3時間想定）
+
+開始予定: 2026-04-09
+期限予定: 2026-04-09
+予定工数: 3h
+元タグ: vm;planning;boards-import","vm,planning,boards-import",,az400handson-M1
+VM-01 Azure Boards / Dashboards 整備,"ハンズオン工程 VM-01 を実施（1日3時間想定）
+
+開始予定: 2026-04-10
+期限予定: 2026-04-10
+予定工数: 3h
+元タグ: vm;boards;dashboard","vm,boards,dashboard",,az400handson-M1
+VM-02 GitHub ブランチ保護ポリシー設定,"ハンズオン工程 VM-02 を実施（1日3時間想定）
+
+開始予定: 2026-04-13
+期限予定: 2026-04-13
+予定工数: 3h
+元タグ: vm;github;branch-policy","vm,github,branch-policy",,az400handson-M1
+VM-03 ARM/BicepでVMとセルフホステッドランナー構築,"ハンズオン工程 VM-03 を実施（1日3時間想定）
+
+開始予定: 2026-04-14
+期限予定: 2026-04-14
+予定工数: 3h
+元タグ: vm;iac;bicep;runner","vm,iac,bicep,runner",,az400handson-M1
+VM-04 Azure Pipelines マルチステージ + 承認/ゲート,"ハンズオン工程 VM-04 を実施（1日3時間想定）
+
+開始予定: 2026-04-15
+期限予定: 2026-04-15
+予定工数: 3h
+元タグ: vm;pipeline;approvals;gates","vm,pipeline,approvals,gates",,az400handson-M2
+VM-05 Azure Artifacts フィード公開,"ハンズオン工程 VM-05 を実施（1日3時間想定）
+
+開始予定: 2026-04-16
+期限予定: 2026-04-16
+予定工数: 3h
+元タグ: vm;artifacts;feed","vm,artifacts,feed",,az400handson-M2
+"VM-06 デプロイ戦略実践（Blue/Green, Canary等）","ハンズオン工程 VM-06 を実施（1日3時間想定）
+
+開始予定: 2026-04-17
+期限予定: 2026-04-17
+予定工数: 3h
+元タグ: vm;deployment;strategy;feature-flag","vm,deployment,strategy,feature-flag",,az400handson-M2
+VM-07 監視・分析実装（App Insights / KQL）,"ハンズオン工程 VM-07 を実施（1日3時間想定）
+
+開始予定: 2026-04-20
+期限予定: 2026-04-20
+予定工数: 3h
+元タグ: vm;observability;appinsights;kql","vm,observability,appinsights,kql",,az400handson-M3
+CT-00 VM作業項目をGitHub Issuesへインポート,"ハンズオン工程 CT-00 を実施（1日3時間想定）
+
+開始予定: 2026-04-21
+期限予定: 2026-04-21
+予定工数: 3h
+元タグ: ct;planning;issues-import","ct,planning,issues-import",,az400handson-M2
+CT-01 TerraformでAKS/ACI/ACR + ACIランナー構築,"ハンズオン工程 CT-01 を実施（1日3時間想定）
+
+開始予定: 2026-04-22
+期限予定: 2026-04-22
+予定工数: 3h
+元タグ: ct;iac;terraform;runner","ct,iac,terraform,runner",,az400handson-M2
+CT-02 GitHub Actions（Reusable + Environments）構築,"ハンズオン工程 CT-02 を実施（1日3時間想定）
+
+開始予定: 2026-04-23
+期限予定: 2026-04-23
+予定工数: 3h
+元タグ: ct;github-actions;environments","ct,github-actions,environments",,az400handson-M2
+CT-03 kubectl/Helm/ACR Taskでコンテナ配備自動化,"ハンズオン工程 CT-03 を実施（1日3時間想定）
+
+開始予定: 2026-04-24
+期限予定: 2026-04-24
+予定工数: 3h
+元タグ: ct;aks;helm;acr-task","ct,aks,helm,acr-task",,az400handson-M3
+CT-04 VM成果物をフィードから取得して再利用,"ハンズオン工程 CT-04 を実施（1日3時間想定）
+
+開始予定: 2026-04-27
+期限予定: 2026-04-27
+予定工数: 3h
+元タグ: ct;artifact-consume;feed","ct,artifact-consume,feed",,az400handson-M3
+CT-05 Azure Load Testing + Playwright 実施,"ハンズオン工程 CT-05 を実施（1日3時間想定）
+
+開始予定: 2026-04-28
+期限予定: 2026-04-28
+予定工数: 3h
+元タグ: ct;testing;load;e2e","ct,testing,load,e2e",,az400handson-M3
+CT-06 コンテナ側の可観測性統合,"ハンズオン工程 CT-06 を実施（1日3時間想定）
+
+開始予定: 2026-04-29
+期限予定: 2026-04-29
+予定工数: 3h
+元タグ: ct;observability;appinsights","ct,observability,appinsights",,az400handson-M3
