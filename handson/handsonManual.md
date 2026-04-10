@@ -10,6 +10,26 @@
 
 ## 2. 事前準備
 
+### 2.0 GitHub リポジトリの公開設定について
+
+本ハンズオンの VM-02 では、GitHub の **Rulesets**（ブランチ保護ポリシー）を使用します。
+
+Rulesets は GitHub Free プランでは**パブリックリポジトリにのみ適用**できます。
+プライベートリポジトリで Rulesets を使用するには GitHub Pro 以上へのアップグレードが必要です。
+
+本ハンズオンでは GitHub Free プランを使用するため、**リポジトリをパブリックに設定**して進めます。
+
+> **注意**: リポジトリを公開にする前に、機密情報（トークン、パスワード、秘密鍵など）がコミットに含まれていないことを必ず確認してください。
+
+リポジトリの公開手順:
+
+1. GitHub リポジトリの `Settings` を開く
+2. ページ最下部の `Danger Zone` セクションへスクロールする
+3. `Change repository visibility` -> `Change to public` を選択する
+4. 確認ダイアログにリポジトリ名を入力して実行する
+
+公開後は VM-02 の Rulesets 設定に進んでください。
+
 ### 2.1 必要アカウントと権限
 
 - Azure サブスクリプション（Owner または Contributor + User Access Administrator 相当）
@@ -169,18 +189,37 @@ Azure DevOps 側の作業は、以下のプロジェクト名で作成して進�
 1. GitHub リポジトリの `Settings` -> `Rules` -> `Rulesets` を開き、`New ruleset` -> `New branch ruleset` を選択する
 2. `Target branches` セクションで `Add a target` を選択し、`Include default branch`（または `Include by pattern` で `main`）を設定して、以下を有効化する
   - `Require a pull request before merging`
-  - `Require approvals`（最小承認者数を 1 以上に設定）
+  - `Require approvals` を使用する場合は、個人開発では PR 作成者本人の承認を必須件数として数えられないため、最小承認者数は `0` 人とする
   - `Dismiss stale pull request approvals when new commits are pushed`（推奨）
-3. `Require status checks to pass before merging` を有効化し、CI で利用する必須チェック（例: `build`, `test`）を選択する
+3. `Require status checks to pass before merging` の扱いについて
+  - CI パイプライン（Azure Pipelines / GitHub Actions）が**未整備の段階**では、このルールを有効化するとステータスチェック名が空になりエラーになる
+  - エラー内容: `Required status checks cannot be empty. Please add at least one status check or disable the rule.`
+  - **対処**: VM-04 で CI を構築してチェック名が確定するまでは、このルールを**無効のまま保存**する
+  - CI 整備後に Ruleset を編集し、実際に使用するチェック名（例: `build`, `test`）を追加して有効化する
 4. `Bypass list` は原則空にする（または最小限の管理者/アプリのみに限定する）ことで、保護ルールの回避を防止する
 5. `Require conversation resolution before merging` を有効化し、未解決レビューコメントが残っている PR のマージを禁止する
 6. リポジトリ直下に `.github/pull_request_template.md` を作成し、背景・変更内容・確認項目（テスト実施、影響範囲、ロールバック手順など）を記載する
-7. テンプレートが自動表示されることを確認するため、`Compare & pull request` から試験用 PR を作成して本文の初期値を確認する
-8. 未承認 PR でのマージ不可、必須ステータスチェック未完了時のマージ不可、デフォルトブランチへの直接 push 拒否をそれぞれ確認する
+7. テンプレートが自動表示されることを確認するため、試験用ブランチを作成して PR を起票し、本文の初期値を確認する
+  1. ローカルで試験用ブランチを作成してプッシュする
+     ```powershell
+     git checkout -b test/pr-template-check
+     git commit --allow-empty -m "test: PR テンプレート確認用コミット"
+     git push origin test/pr-template-check
+     ```
+  2. GitHub リポジトリのトップページで表示される `Compare & pull request` バナーをクリックする（または `Pull requests` -> `New pull request` から `base: main` ← `compare: test/pr-template-check` を選択する）
+  3. PR 本文欄に `.github/pull_request_template.md` の内容が自動挿入されていることを確認する
+  4. テンプレートが表示されていれば確認完了。PR はそのままクローズする（`Close pull request`）
+  5. 試験用ブランチをローカルおよびリモートから削除する
+     ```powershell
+     git checkout main
+     git branch -d test/pr-template-check
+     git push origin --delete test/pr-template-check
+     ```
+8. PR 未作成時のデフォルトブランチへの直接 push 拒否、および必須ステータスチェック有効化後に未完了のままではマージできないことをそれぞれ確認する
 
 完了判定:
 
-- ブランチ保護により未レビュー PR がマージ不可
+- ブランチ保護によりデフォルトブランチへの直接 push が禁止され、PR 経由で変更される
 
 成果物例:
 
