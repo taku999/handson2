@@ -161,22 +161,22 @@ Azure DevOps 側の作業は、以下のプロジェクト名で作成して進�
 
 作業:
 
-- GitHub の `main` ブランチに Required reviewers、ステータスチェック必須、直接 push 制限を設定
+- GitHub のデフォルトブランチ（通常は `main`）に Required reviewers、ステータスチェック必須、直接 push 制限を設定
 - PR テンプレートを用意
 
 作業手順:
 
-1. GitHub リポジトリの `Settings` -> `Branches` を開き、`Add branch protection rule` を選択する
-2. `Branch name pattern` に `main` を入力し、以下を有効化する
+1. GitHub リポジトリの `Settings` -> `Rules` -> `Rulesets` を開き、`New ruleset` -> `New branch ruleset` を選択する
+2. `Target branches` セクションで `Add a target` を選択し、`Include default branch`（または `Include by pattern` で `main`）を設定して、以下を有効化する
   - `Require a pull request before merging`
   - `Require approvals`（最小承認者数を 1 以上に設定）
   - `Dismiss stale pull request approvals when new commits are pushed`（推奨）
 3. `Require status checks to pass before merging` を有効化し、CI で利用する必須チェック（例: `build`, `test`）を選択する
-4. `Do not allow bypassing the above settings`（または同等の bypass 禁止設定）を有効化し、直接 push や保護ルール回避を防止する
+4. `Bypass list` は原則空にする（または最小限の管理者/アプリのみに限定する）ことで、保護ルールの回避を防止する
 5. `Require conversation resolution before merging` を有効化し、未解決レビューコメントが残っている PR のマージを禁止する
 6. リポジトリ直下に `.github/pull_request_template.md` を作成し、背景・変更内容・確認項目（テスト実施、影響範囲、ロールバック手順など）を記載する
 7. テンプレートが自動表示されることを確認するため、`Compare & pull request` から試験用 PR を作成して本文の初期値を確認する
-8. 未承認 PR でのマージ不可、必須ステータスチェック未完了時のマージ不可、`main` への直接 push 拒否をそれぞれ確認する
+8. 未承認 PR でのマージ不可、必須ステータスチェック未完了時のマージ不可、デフォルトブランチへの直接 push 拒否をそれぞれ確認する
 
 完了判定:
 
