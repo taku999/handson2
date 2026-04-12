@@ -1,0 +1,94 @@
+name: VM Destroy (Resource Group)
+
+run-name: VM Destroy - ${{ inputs.resource_group }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: Azure resource group name to delete
+        required: true
+        default: rg-vm-runner-dev
+      confirm:
+        description: Type DELETE to confirm resource group deletion
+        required: true
+        default: ""
+      wait_for_completion:
+        description: Wait until deletion finishes
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+concurrency:
+  group: vm-destroy-${{ inputs.resource_group }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  destroy-vm-resources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RG_NAME: ${{ inputs.resource_group }}
+      CONFIRM: ${{ inputs.confirm }}
+      WAIT_FOR_COMPLETION: ${{ inputs.wait_for_completion }}
+      AZURE_CORE_OUTPUT: none
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify Azure login context
+        run: |
+          az account show --query "{tenantId:tenantId, subscriptionId:id, name:name, user:user.name}" -o table
+
+      - name: Validate deletion confirmation
+        run: |
+          if [[ "$CONFIRM" != "DELETE" ]]; then
+            echo "Confirmation text mismatch. Type DELETE in the 'confirm' input to proceed."
+            exit 1
+          fi
+
+      - name: Check resource group existence
+        run: |
+          exists=$(az group exists --name "$RG_NAME")
+          if [[ "$exists" != "true" ]]; then
+            echo "Resource group '$RG_NAME' does not exist. Nothing to delete."
+            exit 0
+          fi
+
+      - name: Show resources to be deleted
+        run: |
+          echo "Resources in '$RG_NAME':"
+          az resource list \
+            --resource-group "$RG_NAME" \
+            --query "[].{name:name,type:type,location:location}" \
+            -o table
+
+      - name: Delete resource group
+        run: |
+          az group delete --name "$RG_NAME" --yes --no-wait
+          echo "Deletion request submitted for '$RG_NAME'."
+
+      - name: Wait for deletion completion
+        if: ${{ inputs.wait_for_completion == 'true' }}
+        run: |
+          az group wait --name "$RG_NAME" --deleted --interval 15 --timeout 3600
+          echo "Resource group '$RG_NAME' deletion completed."

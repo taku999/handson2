@@ -1,0 +1,159 @@
+name: VM Deploy (Bicep)
+
+run-name: VM Deploy - ${{ inputs.vm_name }} to ${{ inputs.resource_group }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: Azure resource group name
+        required: true
+        default: rg-vm-runner-dev
+      location:
+        description: Azure region
+        required: true
+        default: japaneast
+      vm_name:
+        description: VM name
+        required: true
+        default: vm-runner-01
+      admin_source_prefix:
+        description: "Allowed source CIDR for SSH (example: 203.0.113.10/32)"
+        required: true
+        default: 203.0.113.10/32
+      enable_public_ip:
+        description: Create and attach public IP
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      enable_custom_script_extension:
+        description: Enable Custom Script Extension (VM tool setup)
+        required: true
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      custom_script_command:
+        description: Command executed by Custom Script Extension
+        required: false
+        default: 'apt-get update -y && apt-get install -y curl git jq unzip ca-certificates && curl -sL https://aka.ms/InstallAzureCLIDeb | bash'
+
+concurrency:
+  group: vm-deploy-${{ github.ref }}-${{ inputs.resource_group }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy-vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RG_NAME: ${{ inputs.resource_group }}
+      LOCATION: ${{ inputs.location }}
+      VM_NAME: ${{ inputs.vm_name }}
+      ADMIN_SOURCE_PREFIX: ${{ inputs.admin_source_prefix }}
+      ENABLE_PUBLIC_IP: ${{ inputs.enable_public_ip }}
+      ENABLE_CSE: ${{ inputs.enable_custom_script_extension }}
+      CUSTOM_SCRIPT_CMD: ${{ inputs.custom_script_command }}
+      AZURE_CORE_OUTPUT: none
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify Azure login context
+        run: |
+          az account show --query "{tenantId:tenantId, subscriptionId:id, name:name, user:user.name}" -o table
+
+      - name: Validate Bicep compile
+        run: |
+          az bicep version
+          az bicep build --file infra/vm/main.bicep
+
+      - name: Build deployment parameters
+        run: |
+          jq -n \
+            --arg location "$LOCATION" \
+            --arg vmName "$VM_NAME" \
+            --arg adminPublicKey "${{ secrets.VM_ADMIN_PUBLIC_KEY }}" \
+            --arg adminSourcePrefix "$ADMIN_SOURCE_PREFIX" \
+            --argjson enablePublicIp "$ENABLE_PUBLIC_IP" \
+            --argjson enableCustomScriptExtension "$ENABLE_CSE" \
+            --arg customScriptCommandToExecute "$CUSTOM_SCRIPT_CMD" \
+            '{
+              "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+              contentVersion: "1.0.0.0",
+              parameters: {
+                location: { value: $location },
+                vmName: { value: $vmName },
+                adminPublicKey: { value: $adminPublicKey },
+                adminSourcePrefix: { value: $adminSourcePrefix },
+                enablePublicIp: { value: $enablePublicIp },
+                enableCustomScriptExtension: { value: $enableCustomScriptExtension },
+                customScriptCommandToExecute: { value: $customScriptCommandToExecute }
+              }
+            }' > deployment.parameters.json
+
+          jq . deployment.parameters.json
+
+      - name: Ensure resource group exists
+        run: az group create --name "$RG_NAME" --location "$LOCATION"
+
+      - name: What-If preview
+        run: |
+          az deployment group what-if \
+            --resource-group "$RG_NAME" \
+            --template-file infra/vm/main.bicep \
+            --parameters @deployment.parameters.json
+
+      - name: Deploy VM via Bicep
+        run: |
+          az deployment group create \
+            --resource-group "$RG_NAME" \
+            --template-file infra/vm/main.bicep \
+            --parameters @deployment.parameters.json \
+            --query properties.outputs -o json
+
+      - name: Show VM status
+        run: |
+          az vm show \
+            --resource-group "$RG_NAME" \
+            --name "$VM_NAME" \
+            --show-details \
+            --query "{powerState:powerState, privateIps:privateIps, publicIps:publicIps}" \
+            -o table
+
+      - name: Show Custom Script Extension status
+        if: ${{ inputs.enable_custom_script_extension == 'true' }}
+        run: |
+          az vm extension list \
+            --resource-group "$RG_NAME" \
+            --vm-name "$VM_NAME" \
+            --query "[].{name:name, provisioningState:provisioningState, type:type}" \
+            -o table
+
+      - name: Verify installed tools in VM
+        run: |
+          az vm run-command invoke \
+            --resource-group "$RG_NAME" \
+            --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts "az version" "git --version" "jq --version"

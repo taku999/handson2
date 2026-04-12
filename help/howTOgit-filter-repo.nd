@@ -1,0 +1,217 @@
+# git filter-repo 実施手順書（バックアップ作成から復元まで）
+
+## 1. 目的
+本手順は、リポジトリ履歴を git filter-repo で書き換える作業を安全に実施し、必要時に復元できるようにするための実行手順です。
+
+対象例:
+- 作業対象リポジトリ: handson2
+- ミラー作業用バックアップ: handson2-cleanup.git
+
+---
+
+## 2. 前提条件
+- Git がインストール済み
+- git filter-repo が利用可能
+- GitHub への push 権限を保持
+- 作業前にチームへ「履歴改変を実施する」ことを告知済み
+
+確認コマンド:
+
+```powershell
+git --version
+git filter-repo --version
+```
+
+---
+
+## 3. 作業全体の流れ
+1. 作業前バックアップを取得する
+2. ミラークローン上で git filter-repo を実行する
+3. ミラーをリモートへ反映する
+4. ローカル作業リポジトリを新履歴へ同期する
+5. 問題があればバックアップから復元する
+
+---
+
+## 4. 手順詳細
+
+### 4.1 作業前バックアップ
+#### A. ミラークローンを作成（推奨）
+
+```powershell
+cd C:\Users\bell9\github
+git clone --mirror https://github.com/taku999/handson2.git handson2-cleanup.git
+```
+
+#### B. 通常クローン側にも保険ブランチを作成
+
+```powershell
+cd C:\Users\bell9\github\handson2
+git checkout main
+git pull
+
+git branch backup/main-before-reset
+git push origin backup/main-before-reset
+```
+
+備考:
+- backup/main-before-reset は「いつでも戻せる参照点」を残すためのブランチ。
+
+---
+
+### 4.2 ミラークローンで履歴書き換え
+
+```powershell
+cd C:\Users\bell9\github\handson2-cleanup.git
+```
+
+実行例（目的に応じて 1 つ選択）:
+
+- 特定ファイルを履歴から除去
+```powershell
+git filter-repo --path <TARGET_PATH> --invert-paths
+```
+
+- メールアドレス置換
+```powershell
+git filter-repo --mailmap <MAILMAP_FILE>
+```
+
+- リポジトリ全体書き換え（replace-text など）
+```powershell
+git filter-repo --replace-text <REPLACE_RULES_FILE>
+```
+
+確認:
+
+```powershell
+git show-ref --heads --tags
+git log --oneline --decorate -n 20
+```
+
+---
+
+### 4.3 GitHub へ反映（ミラー push）
+重要: remote 名は通常 main ではなく origin。
+
+```powershell
+git remote -v
+git push --mirror origin
+```
+
+想定トラブル:
+- fatal: 'main' does not appear to be a git repository
+  - 原因: main を remote 名として指定している
+  - 対処: git push --mirror origin を使用
+
+---
+
+### 4.4 通常クローン側を新履歴へ同期
+履歴改変後は pull で unrelated histories が出る可能性がある。
+
+```powershell
+cd C:\Users\bell9\github\handson2
+git fetch origin --prune
+git checkout main
+git reset --hard origin/main
+```
+
+確認:
+
+```powershell
+git status
+git log --oneline --decorate -n 10
+```
+
+---
+
+## 5. 復元手順（ロールバック）
+
+### 5.1 もっとも安全な復元（バックアップブランチから復元）
+バックアップブランチを main に戻す手順:
+
+```powershell
+cd C:\Users\bell9\github\handson2
+git checkout main
+git reset --hard backup/main-before-reset
+git push -f origin main
+```
+
+備考:
+- main を強制更新するため、必ずチーム合意後に実施。
+
+---
+
+### 5.2 ミラー作業用バックアップから復元
+ミラーに作業前状態が残っている場合:
+
+```powershell
+cd C:\Users\bell9\github\handson2-cleanup.git
+# 作業前の ref を確認して必要な commit/tag を特定
+
+git push --mirror origin
+```
+
+備考:
+- ミラー内容をそのまま上書きするため、対象 ref の確認を厳密に行う。
+
+---
+
+### 5.3 ローカル作業ツリーの再同期（復元後）
+
+```powershell
+cd C:\Users\bell9\github\handson2
+git fetch origin --prune
+git checkout main
+git reset --hard origin/main
+```
+
+---
+
+## 6. よくあるエラーと対処
+
+### エラー1: refusing to merge unrelated histories
+原因:
+- git filter-repo により履歴が分岐し、共通祖先がない。
+
+対処:
+- pull ではなく reset で同期する。
+
+```powershell
+git fetch origin --prune
+git reset --hard origin/main
+```
+
+### エラー2: branch is not fully merged
+原因:
+- 退避ブランチに main 未統合コミットが残っている。
+
+対処:
+- 不要と判断済みなら強制削除。
+
+```powershell
+git branch -D backup/main-before-reset
+```
+
+必要ならタグ退避後に削除:
+
+```powershell
+git tag backup-main-before-reset backup/main-before-reset
+git branch -D backup/main-before-reset
+```
+
+---
+
+## 7. 作業後チェックリスト
+- mirror push 後に GitHub 上の main が想定どおりか確認した
+- 通常クローンを origin/main に reset 済み
+- PR 作成、Ruleset、CI など周辺機能が壊れていないことを確認した
+- 復元手順をチームに共有した
+- 不要な一時ブランチを整理した
+
+---
+
+## 8. 運用上の注意
+- 履歴改変は共同開発に影響が大きい。実施前告知は必須。
+- 復元ポイント（backup ブランチ or タグ）を残してから実施する。
+- 復元で force push を行う場合は、必ず保護ルールと運用手順を先に確認する。
