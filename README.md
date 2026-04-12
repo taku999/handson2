@@ -21,11 +21,24 @@ Azure DevOps と GitHub を併用し、VM パターンとコンテナパター�
 ## リポジトリ構成
 
 ```text
+.github/
+  workflows/
+    VM-deploy.yml                  # VM デプロイ（OIDC + Bicep）
+    VM-destroy.yml                 # VM 用 RG 削除ワークフロー
+az-cli/
+  setup-oidc.ps1                  # OIDC 初期設定ブートストラップ
 handson/
   handsonManual.md                 # ハンズオン本体手順書
   templates/
     azure_boards_vm_import.csv     # Azure Boards 取り込みテンプレート
     github_issues_vm_tasks.csv     # GitHub Issues 取り込みテンプレート
+help/
+  sshkey-gen.md                    # SSH 鍵生成手順
+  howTOgit-filter-repo.nd          # filter-repo 実施メモ
+infra/
+  vm/
+    main.bicep                     # VM デプロイテンプレート
+    main.json                      # Bicep 生成 ARM テンプレート
 note/
   extracted_tech_items.csv         # 技術項目抽出結果
   handson_execution_result.md      # 技術項目対応表と実行結果
@@ -36,6 +49,8 @@ prompt/
 schedule/
   azure_boards_schedule_import.csv
   github_issues_schedule_import.csv
+scripts/
+  vm-setup.sh                      # CSE で実行する VM 初期設定
 ```
 
 ## まず読むファイル
@@ -68,3 +83,14 @@ schedule/
 
 - 機密情報はリポジトリにコミットしないでください
 - 実行後は不要な Azure リソースを削除してコストを抑制してください
+
+## 本日の更新（2026-04-12）
+
+- OIDC 初期設定を自動化するスクリプトを追加しました: [az-cli/setup-oidc.ps1](az-cli/setup-oidc.ps1)
+- VM デプロイ用 GitHub Actions を追加・実用化しました: [.github/workflows/VM-deploy.yml](.github/workflows/VM-deploy.yml)
+- VM 用リソース削除ワークフローを追加しました: [.github/workflows/VM-destroy.yml](.github/workflows/VM-destroy.yml)
+- VM IaC テンプレートを追加・更新しました: [infra/vm/main.bicep](infra/vm/main.bicep), [infra/vm/main.json](infra/vm/main.json)
+- CSE 用セットアップスクリプトを追加しました: [scripts/vm-setup.sh](scripts/vm-setup.sh)
+- 手順書を OIDC スクリプト実行フローに合わせて更新しました: [handson/handsonManual.md](handson/handsonManual.md)
+- セキュリティ向上のため、SSH 許可元の既定値を全開放から制限付き CIDR へ変更しました
+- パラメータファイル誤コミット防止のため、bicepparam を ignore 対象に追加しました: [.gitignore](.gitignore)
