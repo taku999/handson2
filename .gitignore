@@ -1,3 +1,6 @@
 # EXCELファイル
 **/*.xlsx
 **/*.xls
+
+# パラメータファイル
+**/*.bicepparam

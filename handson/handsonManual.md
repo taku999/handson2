@@ -232,17 +232,99 @@ Azure DevOps 側の作業は、以下のプロジェクト名で作成して進�
 - Bicep または ARM で VNet, NSG, VM, 拡張機能（必要時 CSE/DSC）を定義
 - VM 上で Azure Pipelines Agent を登録
 - Service Connection / PAT / SSH / Variable Group を設定
+- GitHub Actions から Azure へ OIDC 認証で安全にログインできるようにする
 
 作業手順:
 
-1. `infra/vm/main.bicep`（または ARM テンプレート）を作成し、`vnet/subnet`、`nsg`、`vm`、`publicIp`（必要時）を定義する
-2. NSG では管理用途の許可元を最小化し、`22`（Linux）または `3389`（Windows）を限定開放する。アプリ公開不要なら受信 `80/443` は開けない
-3. VM の初期構成として `cloud-init` または `Custom Script Extension` で依存ツール（`az`、`git`、ビルドに必要な SDK）をインストールする
-4. デプロイを実行し、`az vm show` と `az vm run-command invoke` でプロビジョニング完了と疎通を確認する
-5. Azure DevOps の `Project settings` -> `Agent pools` で新規プールを作成し、対象 VM 上でエージェント登録スクリプト（`config.sh` / `config.cmd`）を実行する
-6. エージェントサービスを永続化して起動し、`Agent pools` 画面で `Online` 状態になることを確認する
-7. `Project settings` -> `Service connections` で Azure 接続を作成し、最小権限のサービスプリンシパルを割り当てる
-8. `Library` で Variable Group を作成し、PAT・SSH鍵・サブスクリプションIDなどを登録する。機密値は `secret` 化し、必要なパイプラインのみにアクセス許可する
+1. 事前にローカル PC で行う準備
+   - `infra/vm/main.bicep`（または ARM テンプレート）を作成し、`vnet/subnet`、`nsg`、`vm`、`publicIp`（必要時）を定義する
+   - NSG では管理用途の許可元を最小化し、`22`（Linux）または `3389`（Windows）を限定開放する。アプリ公開不要なら受信 `80/443` は開けない
+   - VM の初期構成として **Custom Script Extension (CSE)** で依存ツール（`az`、`git`、`jq` など）をインストールする
+     - CSE は VM デプロイ後に Azure 拡張機能として実行されるため、cloud-init と異なり **デプロイ後の任意タイミングで再実行・更新が可能**。AZ-400 試験範囲の「VM 拡張機能」に相当する
+     - Bicep で CSE リソースを条件付き定義し、GitHub Actions がパラメータ（`enableCustomScriptExtension`、`customScriptCommandToExecute`）を渡してオンオフを制御する構成にする
+     - セットアップスクリプトはリポジトリ内の `scripts/vm-setup.sh` として管理し、変更履歴を Git で追跡できるようにする
+     - `Custom Script Extension` のインストール例（`customScriptCommandToExecute` として渡す値）:
+       ```bash
+       apt-get update -y && \
+       apt-get install -y curl git jq unzip ca-certificates && \
+       curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+       ```
+     - 上記コマンドは GitHub Actions の `custom_script_command` 入力として渡され、Bicep パラメータ `customScriptCommandToExecute` を介して CSE が VM 内で実行する
+   - 事前に `infra/vm/main.bicepparam` の `adminPublicKey` と `adminSourcePrefix` を実値へ更新する
+   - Bicep 構文をローカルで検証する
+     ```powershell
+     az bicep build --file infra/vm/main.bicep
+     ```
+
+2. その後、Azure に az で行う準備
+   - GitHub Actions の OIDC 認証は、`az-cli/setup-oidc.ps1` を使って構成する（初回のみ実行）
+   - 先にデプロイ先リソースグループを作成する（未作成の場合）
+     ```powershell
+     az group create --name <RESOURCE_GROUP> --location japaneast
+     ```
+   - 次に bootstrap スクリプトを実行する
+     ```powershell
+     ./az-cli/setup-oidc.ps1 `
+       -RepoOwner <ORG> `
+       -RepoName <REPO> `
+       -BranchName main `
+       -ResourceGroup <RESOURCE_GROUP> `
+       -RegisterGitHubSecrets `
+       -GitHubRepo <ORG>/<REPO>
+     ```
+   - このスクリプトは以下を一括で実施する
+     - Entra ID のアプリ登録（Service Principal 作成を含む）
+     - Federated Credential の作成（`Issuer=https://token.actions.githubusercontent.com`、`Audience=api://AzureADTokenExchange`）
+     - Resource Group スコープの RBAC 付与（`Contributor`）
+     - GitHub Actions Secrets の登録（`AZURE_CLIENT_ID`、`AZURE_TENANT_ID`、`AZURE_SUBSCRIPTION_ID`、`VM_ADMIN_PUBLIC_KEY`）
+   - 補足: Environment を Subject に使う場合は `-UseEnvironment -EnvironmentName <ENV_NAME>` を指定する
+   - What-If で差分を確認してからデプロイする
+     ```powershell
+     az deployment group what-if `
+       --resource-group <RESOURCE_GROUP> `
+       --template-file infra/vm/main.bicep `
+       --parameters infra/vm/main.bicepparam
+
+     az deployment group create `
+       --resource-group <RESOURCE_GROUP> `
+       --template-file infra/vm/main.bicep `
+       --parameters infra/vm/main.bicepparam
+     ```
+   - VM 作成結果を確認する
+     ```powershell
+     az vm show `
+       --resource-group <RESOURCE_GROUP> `
+       --name <VM_NAME> `
+       --show-details `
+       --query "{powerState:powerState, privateIps:privateIps, publicIps:publicIps}" -o table
+     ```
+   - VM 内コマンドで依存ツール導入結果を確認する
+     ```powershell
+     az vm run-command invoke `
+       --resource-group <RESOURCE_GROUP> `
+       --name <VM_NAME> `
+       --command-id RunShellScript `
+       --scripts "az version" "git --version" "jq --version"
+     ```
+
+3. その後、GitHub に CLI で行う準備
+   - `setup-oidc.ps1` を `-RegisterGitHubSecrets` 付きで実行した場合、GitHub Secrets 登録は完了済み
+   - `-RegisterGitHubSecrets` を付けなかった場合のみ、GitHub 側で Secrets を手動登録する
+     - `AZURE_CLIENT_ID`
+     - `AZURE_TENANT_ID`
+     - `AZURE_SUBSCRIPTION_ID`
+     - `VM_ADMIN_PUBLIC_KEY`
+   - Federated Credential の `Subject` と、実際に実行するリポジトリ/ブランチ/Environment が一致していることを確認する
+     - 失敗時は `Subject` 一致（repo/branch/大文字小文字）と Secrets 名を優先確認する
+
+4. その後、GitHub Actions で行う
+   - Workflow 側で `permissions` に `id-token: write` と `contents: read` を設定し、`azure/login` で上記 Secrets を指定する
+   - 手動実行でログイン後に `az account show` が成功することを確認する
+   - 失敗時は `id-token: write`、Azure 側 RBAC、Secrets 名を優先確認する
+   - Azure DevOps の `Project settings` -> `Agent pools` で新規プールを作成し、対象 VM 上でエージェント登録スクリプト（`config.sh` / `config.cmd`）を実行する
+   - エージェントサービスを永続化して起動し、`Agent pools` 画面で `Online` 状態になることを確認する
+   - `Project settings` -> `Service connections` で Azure 接続を作成し、最小権限のサービスプリンシパルを割り当てる
+   - `Library` で Variable Group を作成し、PAT・SSH鍵・サブスクリプションIDなどを登録する。機密値は `secret` 化し、必要なパイプラインのみにアクセス許可する
 
 完了判定:
 
@@ -572,6 +654,15 @@ Azure DevOps 側の作業は、以下のプロジェクト名で作成して進�
 6. 技術項目対応表に `未対応` が 0 件
 
 ## 9. 片付け（任意）
+
+GitHub Actions で削除する場合（推奨）:
+
+1. `Actions` から `VM Destroy (Resource Group)`（`.github/workflows/VM-destroy.yml`）を開く
+2. `Run workflow` で `resource_group` に削除対象の RG 名を指定する
+3. `confirm` に **`DELETE`** を入力する
+4. 必要に応じて `wait_for_completion` を `true`/`false` で選択して実行する
+
+ローカル CLI で削除する場合:
 
 ```powershell
 # 例: Terraform 管理リソース削除
